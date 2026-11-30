@@ -34,6 +34,7 @@ saisie_texte = ""
 msg_erreur = ""
 valider_saisie = False
 lancer_partie = False
+etat_jeu = "saisie_pseudo"
 
 # Paramètres de vitesse
 initialSpeed = 5
@@ -150,44 +151,127 @@ cyan = (0, 255, 255)
 orange = (255, 192, 0)
 gris = (220, 220, 220)
 
+# Paramètres de sons
+
+sonVolCharge = False
+cheminSonVol = os.path.join(FileSons, 'son_vol.wav')
+if os.path.exists(cheminSonVol):
+    sonVol = pygame.mixer.Sound(cheminSonVol)
+    sonVol.set_volume(0.35)
+    sonVolCharge = True
+
+sonCollisionCharge = False
+cheminSonCollision = os.path.join(FileSons, 'son_collision.wav')
+if os.path.exists(cheminSonCollision):
+    sonCollision = pygame.mixer.Sound(cheminSonCollision)
+    sonCollision.set_volume(0.6)
+    sonCollisionCharge = True
+
+sonTirCharge = False
+cheminSonTir = os.path.join(FileSons, 'son_tir.wav')
+if os.path.exists(cheminSonTir):
+    sonTir = pygame.mixer.Sound(cheminSonTir)
+    sonTir.set_volume(0.4)
+    sonTirCharge = True
+
+sonItemCharge = False
+cheminSonItem = os.path.join(FileSons, 'son_item.wav')
+if os.path.exists(cheminSonItem):
+    sonItem = pygame.mixer.Sound(cheminSonItem)
+    sonItem.set_volume(0.5)
+    sonItemCharge = True
+
+musiqueChargee = False
+cheminMusique = os.path.join(FileSons, 'musique_fond.wav')
+if os.path.exists(cheminMusique):
+    pygame.mixer.music.load(cheminMusique)
+    pygame.mixer.music.set_volume(0.4)
+    musiqueChargee = True
+    
+# Paramètres des boutons
+btnValiderRect = pygame.Rect(140, 535, 145, 50)
+btnQuitterSaisieRect = pygame.Rect(315, 535, 145, 50)
+btnJouerRect = pygame.Rect(115, 555, 170, 55)
+btnQuitterRect = pygame.Rect(315, 555, 170, 55)
 
 
+# boucle principale du jeu
 
-
-
+running = True
 while running:
-    # poll for events
-    # pygame.QUIT event means the user clicked X to close your window
+
+    #--- Gestion des événements ---#
     for event in pygame.event.get():
+        # Fermeture par la croix de la fenêtre
         if event.type == pygame.QUIT:
             running = False
 
-    # fill the screen with a color to wipe away anything from last frame
-    fenetre.fill("black")
-    fenetre.blit(player, player_rect)
-    keys = pygame.key.get_pressed()
-    if keys[pygame.K_FORWARD]:
-       player_rect.y -= 300 * dt
-    if keys[pygame.K_BACKWARD]:
-        player_rect.y += 300 * dt
-    if keys[pygame.K_LEFT]:
-        player_rect.x -= 300 * dt
-    if keys[pygame.K_RIGHT]:
-        player_rect.x += 300 * dt
+        # Événements sur les écrans de saisie (pseudo puis date)
+        if (etat_jeu == "saisie_pseudo") or (etat_jeu == "saisie_date"):
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    running = False
+                elif event.key == pygame.K_BACKSPACE:
+                    if len(saisieTexte) > 0:
+                        saisieTexte = saisieTexte[0:len(saisieTexte) - 1]
+                elif event.key == pygame.K_RETURN:
+                    validerSaisie = True
+                else:
+                    if (len(event.unicode) == 1) and (event.unicode != "\r") and (event.unicode != "\n") and (event.unicode != "\t"):
+                        if len(saisieTexte) < 20:
+                            saisieTexte += event.unicode
 
-    # boundaries horizontal
-    if player_rect.left < 0:
-        player_rect.left = 0
-    if player_rect.right > X:
-        player_rect.right = X
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                sourisX = event.pos[0]
+                sourisY = event.pos[1]
+                if (sourisX >= btnValiderRect.left) and (sourisX <= btnValiderRect.right) and (sourisY >= btnValiderRect.top) and (sourisY <= btnValiderRect.bottom):
+                    validerSaisie = True
+                if (sourisX >= btnQuitterSaisieRect.left) and (sourisX <= btnQuitterSaisieRect.right) and (sourisY >= btnQuitterSaisieRect.top) and (sourisY <= btnQuitterSaisieRect.bottom):
+                    running = False
 
-    # 3. Add Boundaries (Vertical)
-    if player_rect.top < 0:
-        player_rect.top = 0
-    if player_rect.bottom > Y:
-        player_rect.bottom = Y
+        # Événements sur l'écran d'attente
+        elif etat_jeu == "attente":
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    running = False
+                if event.key == pygame.K_SPACE:
+                    lancerPartie = True
 
-    
+            if event.type == pygame.MOUSEBUTTONDOWN:
+                sourisX = event.pos[0]
+                sourisY = event.pos[1]
+                if (sourisX >= btnJouerRect.left) and (sourisX <= btnJouerRect.right) and (sourisY >= btnJouerRect.top) and (sourisY <= btnJouerRect.bottom):
+                    lancerPartie = True
+                if (sourisX >= btnQuitterRect.left) and (sourisX <= btnQuitterRect.right) and (sourisY >= btnQuitterRect.top) and (sourisY <= btnQuitterRect.bottom):
+                    running = False
+
+        # Événements pendant la partie
+        elif etat_jeu == "jeu":
+            if event.type == pygame.KEYDOWN:
+                # Pause (Bonus 2)
+                if event.key == pygame.K_p:
+                    etat_jeu = "pause"
+                    if musiqueChargee:
+                        pygame.mixer.music.pause()
+
+                # Tir laser 
+                if ((event.key == pygame.K_SPACE) or (event.key == pygame.K_UP)) and (tirCooldown == 0):
+                    nouveauTir = pygame.Rect(vaisseauRect.x + vaisseauWidth // 2 - tirWidth // 2, vaisseauRect.top - tirHeight, tirWidth, tirHeight)
+                    tirsRect.append(nouveauTir)
+                    tirCooldown = 12
+                    if sonTirCharge:
+                        sonTir.play()
+
+        # Événements pendant la pause
+        elif etat_jeu == "pause":
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_p:
+                    etat_jeu = "jeu"
+                    if musiqueChargee:
+                        pygame.mixer.music.unpause()
+                if event.key == pygame.K_ESCAPE:
+                    running = False
+    pygame.time.Clock().tick(60)
 
     # flip() the display to put your work on screen
     pygame.display.flip()
@@ -195,6 +279,5 @@ while running:
     # limits FPS to 60
     # dt is delta time in seconds since last frame, used for framerate-
     # independent physics.
-    dt = clock.tick(60) / 1000
-
+    continue
 pygame.quit()
