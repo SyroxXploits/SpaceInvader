@@ -24,9 +24,6 @@ hauteur = 1000
 alignBottom = 40
 alignLeft = 15
 
-# Création de la fenêtre de jeu
-fenetre = pygame.display.set_mode((largeur, hauteur))
-pygame.display.set_caption("Mon Space Invader")
 
 pseudo = ""
 age = 0
@@ -49,8 +46,8 @@ vaisseauRefX = (largeur - vaisseauWidth) // 2
 vaisseauRefY = hauteur - alignBottom - vaisseauHeight
 
 # Paramètres du fond 
-backgroundLoinY = 0.0
-backgroundProcheY = 0.0
+background_loinY = 0.0
+background_prochY = 0.0
 
 # Paramètres des obstacles
 obstacleNombre = 4
@@ -102,9 +99,9 @@ fichierRecord = "best_score.txt"
 
 # Chargement des images de fond
 bgLoinImage = pygame.image.load(os.path.join(FileImages, 'background_loin.png'))
-backgroundLoin = pygame.transform.scale(bgLoinImage, (largeur, hauteur))
+background_loin = pygame.transform.scale(bgLoinImage, (largeur, hauteur))
 bgProcheImage = pygame.image.load(os.path.join(FileImages, 'background_proche.png'))
-backgroundProche = pygame.transform.scale(bgProcheImage, (largeur, hauteur))
+background_proche = pygame.transform.scale(bgProcheImage, (largeur, hauteur))
 
 # Sprites animés du vaisseau 
 nomsSpritesVaisseau = ['vaisseau_1.png', 'vaisseau_2.png', 'vaisseau_3.png']
@@ -151,6 +148,16 @@ cyan = (0, 255, 255)
 orange = (255, 192, 0)
 gris = (220, 220, 220)
 
+
+# Fonts
+font = 'comicsans'
+txt_titre = pygame.font.SysFont(font, 34)
+txt_score = pygame.font.SysFont(font, 22)
+txt_vitesse = pygame.font.SysFont(font, 20)
+txt_info = pygame.font.SysFont(font, 18)
+txt_petit = pygame.font.SysFont(font, 15)
+txt_bouton = pygame.font.SysFont(font, 22)
+
 # Paramètres de sons
 
 sonVolCharge = False
@@ -181,18 +188,94 @@ if os.path.exists(cheminSonItem):
     sonItem.set_volume(0.5)
     sonItemCharge = True
 
-musiqueChargee = False
-cheminMusique = os.path.join(FileSons, 'musique_fond.wav')
-if os.path.exists(cheminMusique):
-    pygame.mixer.music.load(cheminMusique)
+musique_chargee = False
+chemin_musique = os.path.join(FileSons, 'musique_fond.wav')
+if os.path.exists(chemin_musique):
+    pygame.mixer.music.load(chemin_musique)
     pygame.mixer.music.set_volume(0.4)
-    musiqueChargee = True
+    musique_chargee = True
     
 # Paramètres des boutons
-btnValiderRect = pygame.Rect(140, 535, 145, 50)
-btnQuitterSaisieRect = pygame.Rect(315, 535, 145, 50)
+btn_valider = pygame.Rect(140, 535, 145, 50)
+btn_quitter_saisie = pygame.Rect(315, 535, 145, 50)
 btnJouerRect = pygame.Rect(115, 555, 170, 55)
 btnQuitterRect = pygame.Rect(315, 555, 170, 55)
+
+
+
+
+# Fenetre initiale
+fenetre = pygame.display.set_mode((largeur, hauteur))
+pygame.display.set_caption("Mon Space Invader")
+fenetre.fill(noir)
+
+if etat_jeu == "jeu":
+        vitesseFond = obstacleSpeed
+elif (etat_jeu == "pause") or (etat_jeu == "collision"):
+        vitesseFond = 0
+else:
+        vitesseFond = initialSpeed
+
+    # Couche lointaine (plus lente) et couche proche (même vitesse que les obstacles)
+background_loinY += vitesseFond * 0.4
+if background_loinY >= hauteur:
+        background_loinY -= hauteur
+
+background_prochY += vitesseFond
+if background_prochY >= hauteur:
+        background_prochY -= hauteur
+
+fenetre.blit(background_loin, (0, int(background_loinY))) 
+fenetre.blit(background_loin, (0, int(background_loinY) - hauteur))
+fenetre.blit(background_proche, (0, int(background_prochY)))
+fenetre.blit(background_proche, (0, int(background_prochY) - hauteur))
+
+
+
+
+if (etat_jeu == "saisie_pseudo") or (etat_jeu == "saisie_date"):
+        pygame.draw.rect(fenetre, blanc, (40, 220, largeur - 80, 420)) #Fond blanc
+        pygame.draw.rect(fenetre, bleu, (40, 220, largeur - 80, 420), 4) #Bordure bleue
+
+        titre = txt_titre.render("Mon Space Invader", 1, bleu) # Titre du jeu
+        fenetre.blit(titre, (largeur // 2 - titre.get_width() // 2, 245)) # Positionnement du titre (tu peux le deplacer stv)
+
+        if etat_jeu == "saisie_pseudo":
+            txt_prompt = "Entrez votre pseudo (min. 3 caractères) :"
+        else:
+            txt_prompt = f"Bonjour {pseudo} ! Date de naissance (jj/mm/aaaa) :"
+
+        prompt_surface = txt_petit.render(txt_prompt, 1, noir) 
+        fenetre.blit(prompt_surface, (largeur // 2 - prompt_surface.get_width() // 2, 320))
+
+        # Zone de saisie
+        pygame.draw.rect(fenetre, gris, (100, 365, 400, 50)) 
+        pygame.draw.rect(fenetre, noir, (100, 365, 400, 50), 2)
+        texte_surface = txt_score.render(saisie_texte, 1, noir)
+        fenetre.blit(texte_surface, (115, 375))
+
+        # Message d'erreur bienveillant
+        if msg_erreur != "":
+            erreur_surface = txt_petit.render(msg_erreur, 1, rouge)
+            fenetre.blit(erreur_surface, (largeur // 2 - erreur_surface.get_width() // 2, 435))
+
+        aide_surface = txt_petit.render("Appuyez sur Entrée ou cliquez sur Valider", 1, noir)
+        fenetre.blit(aide_surface, (largeur // 2 - aide_surface.get_width() // 2, 480))
+
+        # Boutons Valider et Quitter
+        pygame.draw.rect(fenetre, vert, btn_valider)
+        pygame.draw.rect(fenetre, rouge, btn_quitter_saisie)
+        txt_valider = txt_bouton.render("Valider", 1, blanc)
+        txt_quitter = txt_bouton.render("Quitter", 1, blanc)
+        fenetre.blit(txt_valider, (btn_valider.x + (btn_valider.width - txt_valider.get_width()) // 2, btn_valider.y + 10))
+        fenetre.blit(txt_quitter, (btn_quitter_saisie.x + (btn_quitter_saisie.width - txt_quitter.get_width()) // 2, btn_quitter_saisie.y + 10))
+
+        pygame.display.update()
+        pygame.time.Clock().tick(60)
+        
+
+
+
 
 
 # boucle principale du jeu
@@ -200,33 +283,33 @@ btnQuitterRect = pygame.Rect(315, 555, 170, 55)
 running = True
 while running:
 
-    #--- Gestion des événements ---#
+    # Gestion des événements
     for event in pygame.event.get():
         # Fermeture par la croix de la fenêtre
         if event.type == pygame.QUIT:
             running = False
 
-        # Événements sur les écrans de saisie (pseudo puis date)
+        #les écrans de saisie 
         if (etat_jeu == "saisie_pseudo") or (etat_jeu == "saisie_date"):
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     running = False
                 elif event.key == pygame.K_BACKSPACE:
-                    if len(saisieTexte) > 0:
-                        saisieTexte = saisieTexte[0:len(saisieTexte) - 1]
+                    if len(saisie_texte) > 0:
+                        saisie_texte = saisie_texte[0:len(saisie_texte) - 1]
                 elif event.key == pygame.K_RETURN:
                     validerSaisie = True
                 else:
                     if (len(event.unicode) == 1) and (event.unicode != "\r") and (event.unicode != "\n") and (event.unicode != "\t"):
-                        if len(saisieTexte) < 20:
-                            saisieTexte += event.unicode
+                        if len(saisie_texte) < 20:
+                            saisie_texte += event.unicode
 
             if event.type == pygame.MOUSEBUTTONDOWN:
                 sourisX = event.pos[0]
                 sourisY = event.pos[1]
-                if (sourisX >= btnValiderRect.left) and (sourisX <= btnValiderRect.right) and (sourisY >= btnValiderRect.top) and (sourisY <= btnValiderRect.bottom):
+                if (sourisX >= btn_valider.left) and (sourisX <= btn_valider.right) and (sourisY >= btn_valider.top) and (sourisY <= btn_valider.bottom):
                     validerSaisie = True
-                if (sourisX >= btnQuitterSaisieRect.left) and (sourisX <= btnQuitterSaisieRect.right) and (sourisY >= btnQuitterSaisieRect.top) and (sourisY <= btnQuitterSaisieRect.bottom):
+                if (sourisX >= btn_quitter_saisie.left) and (sourisX <= btn_quitter_saisie.right) and (sourisY >= btn_quitter_saisie.top) and (sourisY <= btn_quitter_saisie.bottom):
                     running = False
 
         # Événements sur l'écran d'attente
@@ -248,10 +331,10 @@ while running:
         # Événements pendant la partie
         elif etat_jeu == "jeu":
             if event.type == pygame.KEYDOWN:
-                # Pause (Bonus 2)
+                # Pause
                 if event.key == pygame.K_p:
                     etat_jeu = "pause"
-                    if musiqueChargee:
+                    if musique_chargee:
                         pygame.mixer.music.pause()
 
                 # Tir laser 
@@ -267,7 +350,7 @@ while running:
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_p:
                     etat_jeu = "jeu"
-                    if musiqueChargee:
+                    if musique_chargee:
                         pygame.mixer.music.unpause()
                 if event.key == pygame.K_ESCAPE:
                     running = False
