@@ -235,7 +235,7 @@ fenetre.blit(background_proche, (0, int(background_prochY) - hauteur))
 
 if (etat_jeu == "saisie_pseudo") or (etat_jeu == "saisie_date"):
         pygame.draw.rect(fenetre, blanc, (40, 220, largeur - 80, 420)) #Fond blanc
-        pygame.draw.rect(fenetre, bleu, (40, 220, largeur - 80, 420), 4) #Bordure bleue
+        pygame.draw.rect(fenetre, noir, (40, 220, largeur - 80, 420), 4) #Bordure bleue
 
         titre = txt_titre.render("Mon Space Invader", 1, bleu) # Titre du jeu
         fenetre.blit(titre, (largeur // 2 - titre.get_width() // 2, 245)) # Positionnement du titre (tu peux le deplacer stv)
@@ -336,6 +336,24 @@ while running:
                     etat_jeu = "pause"
                     if musique_chargee:
                         pygame.mixer.music.pause()
+                        
+                        
+    
+        # Evenement de saisie
+        if valider_saisie:
+                valider_saisie = False
+        
+                # 1) Validation du pseudo
+                if etatJeu == "saisie_pseudo":
+                    if len(saisie_texte) < 3:
+                        messageErreur = "Votre pseudo doit contenir au moins 3 caractères."
+                    elif not(saisie_texte[0].isalpha()):
+                        messageErreur = "Votre pseudo doit commencer par une lettre."
+                    else:
+                        pseudo = saisie_texte
+                        saisieTexte = ""
+                        messageErreur = ""
+                        etatJeu = "saisie_date"
 
                 # Tir laser 
                 if ((event.key == pygame.K_SPACE) or (event.key == pygame.K_UP)) and (tirCooldown == 0):
